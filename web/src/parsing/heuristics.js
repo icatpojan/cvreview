@@ -47,16 +47,21 @@ export function detectHeuristics(text) {
   const linkedinMatch = clean.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9_-]+/i);
   const linkedin = linkedinMatch ? linkedinMatch[0].replace(/^https?:\/\/(www\.)?/i, '') : '';
 
-  // Name: first short line without email/phone/heading keywords
+  // Name: first short line that looks like a person's name (not phone, email, url, or heading)
   let name = '';
-  for (const line of lines.slice(0, 6)) {
+  for (const line of lines.slice(0, 10)) {
+    const candidate = line.replace(/[|•·].*$/, '').trim();
+    const digitCount = (candidate.match(/\d/g) || []).length;
     if (
-      line.length >= 3 &&
-      line.length <= 45 &&
-      !/@|http|curriculum vitae|resume|daftar riwayat|profil|summary/i.test(line) &&
-      !/^\d/.test(line)
+      candidate.length >= 3 &&
+      candidate.length <= 45 &&
+      /[a-zA-Z]{2,}/.test(candidate) &&
+      !/^[+\d(]/.test(candidate) &&
+      digitCount < 4 &&
+      !/@|https?:|www\.|github\.com|linkedin\.com|\.com\b|\.id\b/i.test(candidate) &&
+      !/curriculum vitae|resume|daftar riwayat|profil|summary|^(phone|telp|hp|wa|email|alamat|address|lokasi|location)\b/i.test(candidate)
     ) {
-      name = line.replace(/[|•·].*$/, '').trim();
+      name = candidate;
       break;
     }
   }
