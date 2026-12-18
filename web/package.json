@@ -1,0 +1,24 @@
+{
+  "name": "cvhelper-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "docx": "^9.0.2",
+    "lucide": "^0.468.0",
+    "mammoth": "^1.8.0",
+    "pdfjs-dist": "^4.10.38",
+    "pdfmake": "^0.2.18",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.6",
+    "vitest": "^2.1.8"
+  }
+}
