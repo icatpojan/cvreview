@@ -64,6 +64,10 @@ button:disabled {
   border: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 /* App Shell */
 #bg-three-canvas {
   position: fixed;

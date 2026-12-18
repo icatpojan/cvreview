@@ -29,7 +29,7 @@ import { exportCvPdf } from '../render/pdf.js';
 import { exportCvDocx } from '../render/docx.js';
 import { openPhotoEditor } from '../components/photo-editor.js';
 import { showToast } from '../components/toast.js';
-import { animateRemove } from '../core/motion.js';
+import { animateRemove, setHiddenAnimated } from '../core/motion.js';
 
 const STATUS_BADGE = {
   match: { label: 'Cocok', cls: 'badge-good' },
@@ -915,9 +915,6 @@ export function mountStudio(root, { getState, setState, go }) {
           )
         )
       ),
-      h('div', { className: 'paper-scale-outer' },
-        h('div', { className: 'paper-scale-inner' }, paperNode)
-      ),
       budget
         ? h(
             'div',
@@ -939,7 +936,10 @@ export function mountStudio(root, { getState, setState, go }) {
               },
             }, cur.prefs.density === 'compact' ? 'Spasi Lega' : budget.pages > 2 ? 'Padatkan ke 2 Halaman' : 'Padat (Maks 2 Hal)')
           )
-        : null
+        : null,
+      h('div', { className: 'paper-scale-outer' },
+        h('div', { className: 'paper-scale-inner' }, paperNode)
+      )
     );
 
     // Side panel content
@@ -957,6 +957,7 @@ export function mountStudio(root, { getState, setState, go }) {
         {},
         ...questions.slice(0, 5).map((q) => {
           let customInput = null;
+          const hasCustomOpt = (q.options || []).includes('Isi sendiri');
           return h(
             'div',
             { className: 'action-card' },
@@ -968,8 +969,10 @@ export function mountStudio(root, { getState, setState, go }) {
                       type: 'button',
                       className: 'chip',
                       onClick: () => {
-                        if (customInput) customInput.hidden = false;
-                        customInput?.querySelector('input')?.focus();
+                        if (customInput) {
+                          setHiddenAnimated(customInput, false);
+                          customInput.querySelector('input')?.focus();
+                        }
                       },
                     }, opt)
                   : h('button', {
@@ -979,26 +982,28 @@ export function mountStudio(root, { getState, setState, go }) {
                     }, opt)
               )
             ),
-            (customInput = h(
-              'div',
-              { hidden: true, style: { display: 'flex', gap: '6px', marginTop: '8px' } },
-              h('input', {
-                className: 'input',
-                style: { height: '34px', fontSize: '13px' },
-                placeholder: 'Misal: 35% atau 12.000 pengguna',
-                onKeyDown: (e) => {
-                  if (e.key === 'Enter' && e.target.value.trim()) applyAnswer(q, e.target.value.trim());
-                },
-              }),
-              h('button', {
-                type: 'button',
-                className: 'btn btn-primary btn-sm',
-                onClick: (e) => {
-                  const inp = e.currentTarget.previousSibling;
-                  if (inp.value.trim()) applyAnswer(q, inp.value.trim());
-                },
-              }, 'Simpan')
-            ))
+            hasCustomOpt
+              ? (customInput = h(
+                  'div',
+                  { hidden: true, style: { display: 'flex', gap: '6px', marginTop: '8px' } },
+                  h('input', {
+                    className: 'input',
+                    style: { height: '34px', fontSize: '13px' },
+                    placeholder: 'Misal: 35% atau 12.000 pengguna',
+                    onKeyDown: (e) => {
+                      if (e.key === 'Enter' && e.target.value.trim()) applyAnswer(q, e.target.value.trim());
+                    },
+                  }),
+                  h('button', {
+                    type: 'button',
+                    className: 'btn btn-primary btn-sm',
+                    onClick: (e) => {
+                      const inp = e.currentTarget.previousSibling;
+                      if (inp.value.trim()) applyAnswer(q, inp.value.trim());
+                    },
+                  }, 'Simpan')
+                ))
+              : null
           );
         }),
         ...issues.slice(0, 4).map((iss) =>
@@ -1189,82 +1194,85 @@ export function mountStudio(root, { getState, setState, go }) {
 
       h(
         'div',
-        { className: `score-row ${hasMatch ? '' : 'single'}` },
-        createRadialGauge(
-          cur.scores.ats.after,
-          'Skor ATS',
-          atsDelta > 0 ? `naik +${atsDelta} dari ${cur.scores.ats.before}` : 'Standar ATS 5-lapis',
-          cur.scores.ats.after >= 75 ? 'good' : 'warn'
+        { className: 'score-action-head' },
+        h(
+          'div',
+          { className: `score-row ${hasMatch ? '' : 'single'}` },
+          createRadialGauge(
+            cur.scores.ats.after,
+            'Skor ATS',
+            atsDelta > 0 ? `naik +${atsDelta} dari ${cur.scores.ats.before}` : 'Standar ATS 5-lapis',
+            cur.scores.ats.after >= 75 ? 'good' : 'warn'
+          ),
+          hasMatch
+            ? createRadialGauge(
+                cur.scores.match.after,
+                'Cocok Lowongan',
+                matchDelta > 0 ? `naik +${matchDelta}%` : (cur.job?.title || 'Dari syarat JD'),
+                cur.scores.match.after >= 60 ? 'good' : 'warn'
+              )
+            : null
         ),
-        hasMatch
-          ? createRadialGauge(
-              cur.scores.match.after,
-              'Cocok Lowongan',
-              matchDelta > 0 ? `naik +${matchDelta}%` : (cur.job?.title || 'Dari syarat JD'),
-              cur.scores.match.after >= 60 ? 'good' : 'warn'
-            )
-          : null
+        h(
+          'div',
+          { className: 'download-bar download-bar-inline' },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-primary btn-sm',
+              disabled: streaming || exportingPdf,
+              onClick: async () => {
+                if (placeholders > 0) {
+                  showToast(`Masih ada ${placeholders} angka [X] yang perlu diisi dulu.`);
+                  root.querySelector('.cv-placeholder-pill')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  return;
+                }
+                exportingPdf = true;
+                render();
+                try {
+                  await exportCvPdf({ cv: cur.result.cv, prefs: cur.prefs, photo: cur.photo });
+                  showToast('PDF ATS berhasil diunduh.');
+                  openDonationModal();
+                } catch {
+                  showToast('Gagal membuat PDF. Coba lagi.');
+                } finally {
+                  exportingPdf = false;
+                  render();
+                }
+              },
+            },
+            icon(Download, 15),
+            placeholders > 0 ? `${placeholders} angka [X]` : exportingPdf ? 'Menyiapkan...' : 'Unduh PDF'
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-outline btn-sm',
+              disabled: streaming || exportingDocx || placeholders > 0,
+              onClick: async () => {
+                exportingDocx = true;
+                render();
+                try {
+                  await exportCvDocx({ cv: cur.result.cv, prefs: cur.prefs });
+                  showToast('DOCX berhasil diunduh.');
+                } catch {
+                  showToast('Gagal membuat DOCX.');
+                } finally {
+                  exportingDocx = false;
+                  render();
+                }
+              },
+            },
+            icon(FileText, 15),
+            'DOCX'
+          )
+        )
       ),
 
       panelTabsEl,
-      panelBody,
-
-      h(
-        'div',
-        { className: 'download-bar' },
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'btn btn-primary',
-            disabled: streaming || exportingPdf,
-            onClick: async () => {
-              if (placeholders > 0) {
-                showToast(`Masih ada ${placeholders} angka [X] yang perlu diisi dulu.`);
-                root.querySelector('.cv-placeholder-pill')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                return;
-              }
-              exportingPdf = true;
-              render();
-              try {
-                await exportCvPdf({ cv: cur.result.cv, prefs: cur.prefs, photo: cur.photo });
-                showToast('PDF ATS berhasil diunduh.');
-                openDonationModal();
-              } catch {
-                showToast('Gagal membuat PDF. Coba lagi.');
-              } finally {
-                exportingPdf = false;
-                render();
-              }
-            },
-          },
-          icon(Download, 16),
-          placeholders > 0 ? `${placeholders} angka belum diisi` : exportingPdf ? 'Menyiapkan PDF...' : 'Unduh PDF'
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'btn btn-outline',
-            disabled: streaming || exportingDocx || placeholders > 0,
-            onClick: async () => {
-              exportingDocx = true;
-              render();
-              try {
-                await exportCvDocx({ cv: cur.result.cv, prefs: cur.prefs });
-                showToast('DOCX berhasil diunduh.');
-              } catch {
-                showToast('Gagal membuat DOCX.');
-              } finally {
-                exportingDocx = false;
-                render();
-              }
-            },
-          },
-          icon(FileText, 16),
-          'DOCX'
-        )
-      )
+      panelBody
     );
 
     const mobileTabs = h(
