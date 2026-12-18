@@ -32,7 +32,7 @@ async function singleGeminiCall({
   };
 
   const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 28000);
+  const timer = setTimeout(() => ac.abort(), 18000);
   let res;
   try {
     res = await fetch(url, {
@@ -78,7 +78,7 @@ export async function callGeminiJSON({
 
   const candidates = [model];
   if (model !== 'gemini-3.5-flash-lite') candidates.push('gemini-3.5-flash-lite');
-  if (model !== 'gemini-flash-latest') candidates.push('gemini-flash-latest');
+  if (model !== 'gemini-flash-latest' && candidates.length < 2) candidates.push('gemini-flash-latest');
 
   let lastErr = null;
   for (let i = 0; i < candidates.length; i++) {
