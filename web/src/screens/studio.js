@@ -1257,6 +1257,7 @@ export function mountStudio(root, { getState, setState, go }) {
                 try {
                   await exportCvDocx({ cv: cur.result.cv, prefs: cur.prefs });
                   showToast('DOCX berhasil diunduh.');
+                  openDonationModal();
                 } catch {
                   showToast('Gagal membuat DOCX.');
                 } finally {
