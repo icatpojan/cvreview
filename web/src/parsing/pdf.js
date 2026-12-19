@@ -102,10 +102,29 @@ export async function parsePdfFile(file) {
   const fullText = pageTexts.join('\n\n').trim();
   const isScan = fullText.length < 80 || totalItems < 10;
 
+  let isCvHelperOutput = false;
+  try {
+    const meta = await doc.getMetadata();
+    const info = meta?.info || {};
+    const creator = String(info.Creator || '');
+    const producer = String(info.Producer || '');
+    const keywords = String(info.Keywords || '');
+    if (
+      keywords.includes('cvhelper-fp:') ||
+      creator === 'CVHelper' ||
+      producer.includes('CVHelper')
+    ) {
+      isCvHelperOutput = true;
+    }
+  } catch {
+    // ignore metadata read errors
+  }
+
   return {
     pages,
     text: fullText,
     thumbDataUrl,
+    isCvHelperOutput,
     structure: {
       isScan,
       hasTwoColumns: twoColumnSignals > 0,

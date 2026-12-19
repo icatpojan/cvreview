@@ -222,6 +222,8 @@ export async function exportCvPdf({ cv, prefs, photo }) {
       title: `${cv.name || 'CV'} — Curriculum Vitae`,
       author: cv.name || '',
       creator: 'CVHelper',
+      producer: 'CVHelper ATS Engine',
+      keywords: `cvhelper-fp:v1;tpl=${prefs.template || 'modern'};lang=${prefs.lang || 'id'}`,
     },
     content,
     styles: {

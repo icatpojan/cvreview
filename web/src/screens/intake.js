@@ -111,6 +111,7 @@ export async function processUploadedCvFile(file, setState, getState) {
       inventory,
       isMinimal,
       isNotCv,
+      isCvHelperOutput: Boolean(parsed.isCvHelperOutput),
       detectedSummary: isNotCv
         ? 'Dokumen ini sepertinya bukan CV.'
         : parsed.structure.isScan
@@ -276,6 +277,12 @@ export function mountIntake(root, { getState, setState, go }) {
                 render();
               },
             }, 'Lengkapi cerita tentang kamu')
+          )
+        : cur.cvFile?.isCvHelperOutput
+        ? h(
+            'div',
+            { className: 'notice-bar warn', style: { marginTop: '12px', marginBottom: 0 } },
+            h('div', {}, 'Terdeteksi PDF hasil revisi CVHelper. Kamu tetap bisa lanjut menyesuaikan dengan lowongan baru, tetapi disarankan mengunggah CV asli jika ingin mengoptimalkan ulang dari awal.')
           )
         : null
     );
