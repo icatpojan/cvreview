@@ -2,10 +2,12 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 
-import { h } from './core/dom.js';
+import { Users } from 'lucide';
+import { h, icon } from './core/dom.js';
 import { getState, setState, hydrateStore, resetSession, subscribe } from './core/store.js';
 import { go, stepFromPath, STEP_PROGRESS, canEnterStep } from './core/router.js';
 import { setupMotionFeedback, animateRemove, setHiddenAnimated } from './core/motion.js';
+import { apiRecordVisit } from './core/api.js';
 import { mountThreeBackground } from './components/bg-canvas.js';
 import { mountIntake, processUploadedCvFile } from './screens/intake.js';
 import { mountStudio } from './screens/studio.js';
@@ -100,7 +102,13 @@ function renderShell(appRoot) {
           h('div', { id: 'progress-fill', className: 'progress-fill', style: { width: '0%' } })
         )
       ),
-      h('main', { id: 'screen-root' })
+      h('main', { id: 'screen-root' }),
+      h(
+        'footer',
+        { className: 'app-footer' },
+        h('span', {}, 'CVHelper · Gratis tanpa daftar · Data tersimpan di browser'),
+        h('span', { id: 'visit-counter', className: 'visit-pill', hidden: true })
+      )
     );
     appRoot.replaceChildren(shell);
   }
@@ -198,6 +206,25 @@ async function bootstrap() {
   setupGlobalDragAndDrop();
   setupMotionFeedback();
   mountThreeBackground();
+
+  // Record & display visitor count
+  try {
+    const alreadyCounted = sessionStorage.getItem('cvh_visited') === '1';
+    const data = await apiRecordVisit(!alreadyCounted);
+    if (data && typeof data.visits === 'number') {
+      if (!alreadyCounted) sessionStorage.setItem('cvh_visited', '1');
+      const pill = document.getElementById('visit-counter');
+      if (pill) {
+        pill.replaceChildren(
+          icon(Users, 13),
+          `${new Intl.NumberFormat('id-ID').format(data.visits)} pengunjung`
+        );
+        setHiddenAnimated(pill, false);
+      }
+    }
+  } catch {
+    // non-blocking
+  }
 }
 
 bootstrap();

@@ -52,6 +52,22 @@ export async function apiGeneratePrep(payload, signal) {
   return postJSON('/prep', payload, signal);
 }
 
+export async function apiRecordVisit(increment = true) {
+  const t = withTimeout(null, 4500);
+  try {
+    const res = await fetch(`${API_BASE}/visits`, {
+      method: increment ? 'POST' : 'GET',
+      signal: t.signal,
+    });
+    if (!res.ok) return null;
+    return res.json();
+  } catch {
+    return null;
+  } finally {
+    t.clear();
+  }
+}
+
 export async function apiTailorStream(payload, onEvent, signal, timeoutMs = 32000) {
   const t = withTimeout(signal, timeoutMs);
   try {

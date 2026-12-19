@@ -9,6 +9,59 @@ const ALLOWED_EXTRACT_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/j
 const MAX_BODY_BYTES = 6 * 1024 * 1024;
 const MAX_BASE64_CHARS = 5_500_000;
 
+let memVisits = 0;
+const memVisitIps = new Map();
+
+async function handleVisits(request, env, increment) {
+  const ip = request.headers.get('CF-Connecting-IP')
+    || request.headers.get('x-real-ip')
+    || (request.headers.get('x-forwarded-for') || '').split(',')[0].trim()
+    || 'local';
+  const hourBucket = Math.floor(Date.now() / 3600000);
+  const ipKey = `${ip}:${hourBucket}`;
+  const shouldCount = increment && !memVisitIps.has(ipKey);
+  if (shouldCount) {
+    if (memVisitIps.size > 2000) memVisitIps.clear();
+    memVisitIps.set(ipKey, 1);
+  }
+
+  // 1. Optional Upstash Redis REST (persistent across Vercel Edge regions)
+  if (env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN) {
+    try {
+      const cmd = shouldCount ? 'incr/cvhelper:visits' : 'get/cvhelper:visits';
+      const r = await fetch(`${env.UPSTASH_REDIS_REST_URL.replace(/\/$/, '')}/${cmd}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${env.UPSTASH_REDIS_REST_TOKEN}` },
+      });
+      if (r.ok) {
+        const data = await r.json();
+        return Number(data?.result || 0);
+      }
+    } catch {
+      // fall through to KV/memory
+    }
+  }
+
+  // 2. Optional Cloudflare KV
+  if (env.RATE_LIMIT_KV) {
+    try {
+      const raw = await env.RATE_LIMIT_KV.get('cvhelper:visits');
+      let count = Number(raw || 0);
+      if (shouldCount) {
+        count += 1;
+        await env.RATE_LIMIT_KV.put('cvhelper:visits', String(count));
+      }
+      return count;
+    } catch {
+      // fall through to memory
+    }
+  }
+
+  // 3. In-memory fallback
+  if (shouldCount) memVisits += 1;
+  return memVisits;
+}
+
 function isLocalOrigin(origin) {
   return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
 }
@@ -62,6 +115,14 @@ export default {
         ok: true,
         hasKey: Boolean(env.GEMINI_API_KEY && env.GEMINI_API_KEY !== 'your_gemini_api_key_here'),
       }, 200, request, url, env);
+    }
+
+    if (url.pathname === '/api/visits' && (request.method === 'GET' || request.method === 'POST')) {
+      if (request.method === 'POST' && !isOriginAllowed(request, url, env)) {
+        return jsonResponse({ error: 'Origin tidak diizinkan.' }, 403, request, url, env);
+      }
+      const visits = await handleVisits(request, env, request.method === 'POST');
+      return jsonResponse({ visits }, 200, request, url, env, { 'Cache-Control': 'no-store' });
     }
 
     if (request.method !== 'POST') {

@@ -117,6 +117,12 @@ export function extractProfileLocally(rawText, quickInput = null, prefs = {}) {
         highlights: [],
       }));
 
+    const certifications = String(quickInput.achievements || '')
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^[-•–*]\s*/, '').trim())
+      .filter((l) => l.length > 2)
+      .map((name, i) => ({ id: `cert_${i}`, name, issuer: '', date: '' }));
+
     const rawSkills = String(quickInput.skills || '')
       .split(/[,;\n]/)
       .map((s) => s.trim())
@@ -141,7 +147,7 @@ export function extractProfileLocally(rawText, quickInput = null, prefs = {}) {
       experiences,
       projects,
       educations,
-      certifications: [],
+      certifications,
       customSections: [],
       languages: lang === 'en' ? ['Indonesian (Native)', 'English (Professional)'] : ['Indonesia (Penutur Asli)'],
       sectionOrder,

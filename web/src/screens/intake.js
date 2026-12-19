@@ -499,6 +499,173 @@ export function mountIntake(root, { getState, setState, go }) {
                 render();
               },
             }, icon(Plus, 14), 'Tambah pengalaman'),
+
+            ...(q.educations || []).map((edu, idx) =>
+              h(
+                'div',
+                { className: 'entry-box' },
+                h('div', { className: 'entry-box-head' },
+                  h('span', {}, `Pendidikan ${idx + 1}`),
+                  (q.educations || []).length > 1
+                    ? h('button', {
+                        type: 'button',
+                        className: 'btn-danger-ghost',
+                        onClick: () => {
+                          const curEdus = getState().quickInput.educations || [];
+                          updateQuick({ educations: curEdus.filter((_, i) => i !== idx) });
+                          render();
+                        },
+                      }, icon(Trash2, 14))
+                    : null
+                ),
+                h('div', { className: 'field-row' },
+                  h('div', { className: 'field' },
+                    h('input', {
+                      className: 'input',
+                      placeholder: 'Gelar & Jurusan (mis. S1 Informatika)',
+                      value: edu.degree || '',
+                      onInput: (e) => {
+                        const next = structuredClone(getState().quickInput.educations || []);
+                        next[idx].degree = e.target.value;
+                        updateQuick({ educations: next });
+                        updateSubmitBtn();
+                      },
+                    })
+                  ),
+                  h('div', { className: 'field' },
+                    h('input', {
+                      className: 'input',
+                      placeholder: 'Universitas / Sekolah',
+                      value: edu.school || '',
+                      onInput: (e) => {
+                        const next = structuredClone(getState().quickInput.educations || []);
+                        next[idx].school = e.target.value;
+                        updateQuick({ educations: next });
+                        updateSubmitBtn();
+                      },
+                    })
+                  )
+                ),
+                h('div', { className: 'field-row' },
+                  h('div', { className: 'field', style: { marginBottom: 0 } },
+                    h('input', {
+                      className: 'input',
+                      placeholder: 'Tahun lulus (mis. 2024)',
+                      value: edu.year || '',
+                      onInput: (e) => {
+                        const next = structuredClone(getState().quickInput.educations || []);
+                        next[idx].year = e.target.value;
+                        updateQuick({ educations: next });
+                      },
+                    })
+                  ),
+                  h('div', { className: 'field', style: { marginBottom: 0 } },
+                    h('input', {
+                      className: 'input',
+                      placeholder: 'IPK / Nilai (opsional)',
+                      value: edu.gpa || '',
+                      onInput: (e) => {
+                        const next = structuredClone(getState().quickInput.educations || []);
+                        next[idx].gpa = e.target.value;
+                        updateQuick({ educations: next });
+                      },
+                    })
+                  )
+                )
+              )
+            ),
+            h('button', {
+              type: 'button',
+              className: 'btn btn-outline btn-sm',
+              style: { marginBottom: '16px' },
+              onClick: () => {
+                const curEdus = getState().quickInput.educations || [];
+                updateQuick({ educations: [...curEdus, { degree: '', school: '', year: '', gpa: '' }] });
+                render();
+              },
+            }, icon(Plus, 14), 'Tambah pendidikan'),
+
+            ...(q.projects || []).map((prj, idx) =>
+              h(
+                'div',
+                { className: 'entry-box' },
+                h('div', { className: 'entry-box-head' },
+                  h('span', {}, `Proyek / Portofolio ${idx + 1} (opsional)`),
+                  (q.projects || []).length > 1
+                    ? h('button', {
+                        type: 'button',
+                        className: 'btn-danger-ghost',
+                        onClick: () => {
+                          const curPrjs = getState().quickInput.projects || [];
+                          updateQuick({ projects: curPrjs.filter((_, i) => i !== idx) });
+                          render();
+                        },
+                      }, icon(Trash2, 14))
+                    : null
+                ),
+                h('div', { className: 'field-row' },
+                  h('div', { className: 'field' },
+                    h('input', {
+                      className: 'input',
+                      placeholder: 'Nama proyek',
+                      value: prj.name || '',
+                      onInput: (e) => {
+                        const next = structuredClone(getState().quickInput.projects || []);
+                        next[idx].name = e.target.value;
+                        updateQuick({ projects: next });
+                        updateSubmitBtn();
+                      },
+                    })
+                  ),
+                  h('div', { className: 'field' },
+                    h('input', {
+                      className: 'input',
+                      placeholder: 'Tools / Tech (mis. Laravel, MySQL)',
+                      value: prj.tech || '',
+                      onInput: (e) => {
+                        const next = structuredClone(getState().quickInput.projects || []);
+                        next[idx].tech = e.target.value;
+                        updateQuick({ projects: next });
+                      },
+                    })
+                  )
+                ),
+                h('textarea', {
+                  className: 'textarea',
+                  style: { minHeight: '68px' },
+                  placeholder: 'Apa yang dibangun dan dampaknya? (1 baris per poin)',
+                  value: prj.bullets || '',
+                  onInput: (e) => {
+                    const next = structuredClone(getState().quickInput.projects || []);
+                    next[idx].bullets = e.target.value;
+                    updateQuick({ projects: next });
+                  },
+                })
+              )
+            ),
+            h('button', {
+              type: 'button',
+              className: 'btn btn-outline btn-sm',
+              style: { marginBottom: '16px' },
+              onClick: () => {
+                const curPrjs = getState().quickInput.projects || [];
+                updateQuick({ projects: [...curPrjs, { name: '', tech: '', link: '', bullets: '' }] });
+                render();
+              },
+            }, icon(Plus, 14), 'Tambah proyek'),
+
+            h('div', { className: 'field' },
+              h('label', { className: 'field-label', htmlFor: 'in-achievements' }, 'Prestasi / Sertifikasi (opsional, 1 per baris)'),
+              h('textarea', {
+                id: 'in-achievements',
+                className: 'textarea',
+                style: { minHeight: '68px' },
+                value: q.achievements || '',
+                placeholder: 'Contoh:\nJuara 1 Lomba Karya Tulis Nasional 2024\nGoogle Data Analytics Certificate',
+                onInput: (e) => updateQuick({ achievements: e.target.value }),
+              })
+            ),
+
             h('div', { className: 'field' },
               h('label', { className: 'field-label', htmlFor: 'in-skills' }, 'Keahlian & tools (pisahkan koma)'),
               h('input', {

@@ -18,6 +18,7 @@ export function createInitialState() {
       experiences: [{ title: '', company: '', start: '', end: '', bullets: '' }],
       projects: [{ name: '', tech: '', link: '', bullets: '' }],
       educations: [{ degree: '', school: '', year: '', gpa: '' }],
+      achievements: '',
       skills: '',
     },
     photo: null, // { dataUrl, bg, shape, qualityNotes }
