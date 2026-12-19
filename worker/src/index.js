@@ -59,7 +59,7 @@ async function handleVisits(request, env, increment) {
 
   // 3. In-memory fallback
   if (shouldCount) memVisits += 1;
-  return memVisits;
+  return Math.max(1, memVisits);
 }
 
 function isLocalOrigin(origin) {
