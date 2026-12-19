@@ -1242,6 +1242,10 @@
 @media (max-width: 640px) {
   .landing-title {
     font-size: 28px;
+    text-align: center;
+  }
+  .step-sub {
+    text-align: center;
   }
   .choice-grid,
   .compare-box,

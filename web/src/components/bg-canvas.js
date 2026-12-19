@@ -215,19 +215,18 @@ export async function mountThreeBackground() {
   }));
 
   const sheetConfigs = [
-    { x: -5.4, y: 1.9, z: -1.6, rx: 0.12, ry: 0.28, rz: -0.08, phase: 0.0, speed: 0.34, varIdx: 0 },
-    { x: 5.5, y: 1.6, z: -2.0, rx: -0.1, ry: -0.26, rz: 0.09, phase: 1.4, speed: 0.3, varIdx: 1 },
-    { x: -6.0, y: -1.8, z: -1.2, rx: -0.08, ry: 0.22, rz: 0.06, phase: 2.5, speed: 0.38, varIdx: 2 },
-    { x: 5.8, y: -2.0, z: -1.4, rx: 0.1, ry: -0.2, rz: -0.07, phase: 3.8, speed: 0.32, varIdx: 0 },
-    { x: -3.7, y: 3.5, z: -4.2, rx: 0.16, ry: 0.14, rz: 0.12, phase: 4.7, speed: 0.25, varIdx: 1 },
-    { x: 3.9, y: -3.4, z: -4.0, rx: -0.15, ry: -0.18, rz: -0.1, phase: 5.4, speed: 0.27, varIdx: 2 },
-    { x: -7.5, y: 0.1, z: -3.4, rx: 0.06, ry: 0.34, rz: -0.05, phase: 2.0, speed: 0.26, varIdx: 1 },
-    { x: 7.5, y: -0.2, z: -3.6, rx: -0.06, ry: -0.32, rz: 0.05, phase: 4.1, speed: 0.28, varIdx: 0 },
+    { x: -5.4, y: 1.9, z: -1.6, mx: -1.65, my: 3.3, mz: -2.2, rx: 0.12, ry: 0.28, rz: -0.08, phase: 0.0, speed: 0.34, varIdx: 0 },
+    { x: 5.5, y: 1.6, z: -2.0, mx: 1.65, my: 2.7, mz: -2.6, rx: -0.1, ry: -0.26, rz: 0.09, phase: 1.4, speed: 0.3, varIdx: 1 },
+    { x: -6.0, y: -1.8, z: -1.2, mx: -1.55, my: -2.3, mz: -1.8, rx: -0.08, ry: 0.22, rz: 0.06, phase: 2.5, speed: 0.38, varIdx: 2 },
+    { x: 5.8, y: -2.0, z: -1.4, mx: 1.55, my: -2.8, mz: -2.0, rx: 0.1, ry: -0.2, rz: -0.07, phase: 3.8, speed: 0.32, varIdx: 0 },
+    { x: -3.7, y: 3.5, z: -4.2, mx: -1.1, my: 4.5, mz: -3.8, rx: 0.16, ry: 0.14, rz: 0.12, phase: 4.7, speed: 0.25, varIdx: 1 },
+    { x: 3.9, y: -3.4, z: -4.0, mx: 1.15, my: -4.2, mz: -3.6, rx: -0.15, ry: -0.18, rz: -0.1, phase: 5.4, speed: 0.27, varIdx: 2 },
+    { x: -7.5, y: 0.1, z: -3.4, mx: -1.9, my: 0.3, mz: -3.2, rx: 0.06, ry: 0.34, rz: -0.05, phase: 2.0, speed: 0.26, varIdx: 1 },
+    { x: 7.5, y: -0.2, z: -3.6, mx: 1.9, my: -0.4, mz: -3.4, rx: -0.06, ry: -0.32, rz: 0.05, phase: 4.1, speed: 0.28, varIdx: 0 },
   ];
 
   const sheets = sheetConfigs.map((cfg) => {
     const holder = new THREE.Group();
-    holder.position.set(cfg.x, cfg.y, cfg.z);
     holder.rotation.set(cfg.rx, cfg.ry, cfg.rz);
 
     const shadow = new THREE.Mesh(shadowGeo, shadowMat);
@@ -237,10 +236,36 @@ export async function mountThreeBackground() {
     const page = new THREE.Mesh(sheetGeo, materials[cfg.varIdx]);
     holder.add(page);
 
-    holder.userData = { ...cfg };
+    holder.userData = { ...cfg, curY: cfg.y };
     scene.add(holder);
     return holder;
   });
+
+  const applyResponsiveLayout = () => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const aspect = w / Math.max(1, h);
+    const isMobile = aspect < 0.85;
+
+    camera.fov = isMobile ? 52 : 44;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+
+    for (const s of sheets) {
+      const d = s.userData;
+      const scale = isMobile ? 0.72 : 1;
+      s.scale.set(scale, scale, 1);
+      s.position.x = isMobile ? d.mx : d.x;
+      s.position.z = isMobile ? d.mz : d.z;
+      d.curY = isMobile ? d.my : d.y;
+      s.position.y = d.curY;
+    }
+    materials.forEach((m) => {
+      m.opacity = isMobile ? 0.48 : 0.62;
+    });
+  };
+  applyResponsiveLayout();
 
   let targetMouseX = 0;
   let targetMouseY = 0;
@@ -254,9 +279,7 @@ export async function mountThreeBackground() {
   window.addEventListener('pointermove', onPointerMove, { passive: true });
 
   const onResize = () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    applyResponsiveLayout();
   };
   window.addEventListener('resize', onResize);
 
@@ -273,8 +296,8 @@ export async function mountThreeBackground() {
     camera.lookAt(0, 0, -1.5);
 
     for (const s of sheets) {
-      const { y, rx, ry, phase, speed } = s.userData;
-      s.position.y = y + Math.sin(t * speed + phase) * 0.2;
+      const { curY, rx, ry, phase, speed } = s.userData;
+      s.position.y = curY + Math.sin(t * speed + phase) * 0.2;
       s.rotation.x = rx + Math.sin(t * speed * 0.7 + phase) * 0.035;
       s.rotation.y = ry + Math.cos(t * speed * 0.6 + phase) * 0.045;
     }
