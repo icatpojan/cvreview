@@ -71,12 +71,18 @@ export function detectHeuristics(text) {
   const enWords = (clean.match(/\b(experience|education|skills|summary|managed|developed|present|university|bachelor|company)\b/gi) || []).length;
   const lang = enWords > idWords + 2 ? 'en' : 'id';
 
-  // Field detection
+  // Field detection (best-scoring profession across full CV, with bonus weight on top lines/headline)
+  const topBlock = lines.slice(0, 8).join('\n');
   let field = '';
+  let bestScore = 0;
   for (const item of PROFESSIONS) {
-    if (item.re.test(clean)) {
+    const globalRe = new RegExp(item.re.source, 'gi');
+    const bodyHits = (clean.match(globalRe) || []).length;
+    const topHits = (topBlock.match(globalRe) || []).length;
+    const total = bodyHits + topHits * 2;
+    if (total > bestScore) {
+      bestScore = total;
       field = item.label;
-      break;
     }
   }
 

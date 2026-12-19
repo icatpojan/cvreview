@@ -1,8 +1,161 @@
 /**
- * Subtle Three.js 3D Constellation Network + Floating Paper Sheets background.
- * Lazy-loaded so initial bundle stays small, pauses when tab is hidden,
- * and respects prefers-reduced-motion.
+ * Three.js 3D Floating Resume / CV Sheets background.
+ * Renders crisp procedural CV page textures (header, sections, bullets, photo box, skill pills)
+ * floating gently in the periphery with subtle mouse parallax.
  */
+function createResumeTexture(THREE, variant = 0) {
+  const w = 512;
+  const h = 724;
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const ctx = cv.getContext('2d');
+
+  // Paper base
+  ctx.fillStyle = '#FCFBF8';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle paper border
+  ctx.strokeStyle = '#D5D0C3';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, w - 4, h - 4);
+
+  const padX = 44;
+  let y = 48;
+
+  // Optional 3x4 formal photo on variant 0 & 2
+  const hasPhoto = variant === 0 || variant === 2;
+  if (hasPhoto) {
+    const px = w - padX - 74;
+    const py = y - 4;
+    ctx.fillStyle = '#E8E5DC';
+    ctx.fillRect(px, py, 74, 96);
+    ctx.strokeStyle = '#CBC6B8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px, py, 74, 96);
+
+    // Subtle silhouette inside photo box
+    ctx.fillStyle = '#B8B3A4';
+    ctx.beginPath();
+    ctx.arc(px + 37, py + 34, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px + 37, py + 82, 24, Math.PI, 0);
+    ctx.fill();
+  }
+
+  // Name & headline
+  const headerMaxW = hasPhoto ? w - padX * 2 - 92 : w - padX * 2;
+  ctx.fillStyle = '#1E1E24';
+  ctx.fillRect(padX, y, Math.min(240, headerMaxW), 22);
+  y += 32;
+
+  ctx.fillStyle = '#7C4A2D';
+  ctx.globalAlpha = 0.72;
+  ctx.fillRect(padX, y, Math.min(185, headerMaxW), 10);
+  ctx.globalAlpha = 1;
+  y += 20;
+
+  // Contact line
+  ctx.fillStyle = '#A8A395';
+  ctx.fillRect(padX, y, Math.min(290, headerMaxW), 7);
+  y += 36;
+
+  // ATS badge pill on top right when no photo
+  if (!hasPhoto) {
+    ctx.fillStyle = 'rgba(21, 128, 61, 0.14)';
+    ctx.fillRect(w - padX - 76, 46, 76, 24);
+    ctx.fillStyle = '#15803D';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('ATS 96%', w - padX - 64, 62);
+  }
+
+  const drawSection = (titleWidth, blocks) => {
+    // Section header + divider line
+    ctx.fillStyle = '#2B2B33';
+    ctx.fillRect(padX, y, titleWidth, 11);
+    y += 18;
+    ctx.fillStyle = '#D9D5C9';
+    ctx.fillRect(padX, y, w - padX * 2, 2);
+    y += 14;
+
+    for (const block of blocks) {
+      if (y > h - 70) break;
+      if (block.role) {
+        ctx.fillStyle = '#33333D';
+        ctx.fillRect(padX, y, block.role, 10);
+        // Right-aligned date
+        ctx.fillStyle = '#B2ADA0';
+        ctx.fillRect(w - padX - 64, y + 1, 64, 8);
+        y += 18;
+      }
+      if (block.sub) {
+        ctx.fillStyle = '#9D988B';
+        ctx.fillRect(padX, y, block.sub, 7);
+        y += 15;
+      }
+      for (const bw of block.lines || []) {
+        if (y > h - 55) break;
+        if (block.bullets) {
+          ctx.fillStyle = '#6E6B62';
+          ctx.beginPath();
+          ctx.arc(padX + 5, y + 4, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#8F8B80';
+          ctx.fillRect(padX + 16, y, bw, 7);
+        } else {
+          ctx.fillStyle = '#8F8B80';
+          ctx.fillRect(padX, y, bw, 7);
+        }
+        y += 14;
+      }
+      y += 10;
+    }
+    y += 6;
+  };
+
+  // Summary
+  drawSection(120, [
+    { bullets: false, lines: [410, 390, 290] },
+  ]);
+
+  // Experience
+  drawSection(145, [
+    { role: 190, sub: 130, bullets: true, lines: [370, 340, 310] },
+    { role: 175, sub: 115, bullets: true, lines: [360, 285] },
+  ]);
+
+  // Projects
+  drawSection(130, [
+    { role: 210, bullets: true, lines: [350, 300] },
+  ]);
+
+  // Skills pills at bottom
+  if (y < h - 85) {
+    ctx.fillStyle = '#2B2B33';
+    ctx.fillRect(padX, y, 105, 11);
+    y += 18;
+    ctx.fillStyle = '#D9D5C9';
+    ctx.fillRect(padX, y, w - padX * 2, 2);
+    y += 14;
+
+    let sx = padX;
+    const pillWidths = [64, 78, 56, 84, 68, 72];
+    for (const pw of pillWidths) {
+      if (sx + pw > w - padX) break;
+      ctx.fillStyle = '#ECEAE2';
+      ctx.fillRect(sx, y, pw, 20);
+      ctx.fillStyle = '#757166';
+      ctx.fillRect(sx + 10, y + 7, pw - 20, 6);
+      sx += pw + 10;
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = 4;
+  return tex;
+}
+
 export async function mountThreeBackground() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -36,87 +189,58 @@ export async function mountThreeBackground() {
   renderer.setSize(window.innerWidth, window.innerHeight);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(0, 0, 10);
+  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 0, 10.5);
 
-  // 1. Floating minimalist A4-ratio paper sheets in the periphery
-  const sheetGeo = new THREE.PlaneGeometry(1.15, 1.62);
-  const sheetEdgesGeo = new THREE.EdgesGeometry(sheetGeo);
-  const sheetFillMat = new THREE.MeshBasicMaterial({
-    color: 0xFFFFFF,
+  const textures = [
+    createResumeTexture(THREE, 0),
+    createResumeTexture(THREE, 1),
+    createResumeTexture(THREE, 2),
+  ];
+
+  const sheetGeo = new THREE.PlaneGeometry(1.75, 2.47);
+  const shadowGeo = new THREE.PlaneGeometry(1.79, 2.51);
+  const shadowMat = new THREE.MeshBasicMaterial({
+    color: 0x2A2720,
     transparent: true,
-    opacity: 0.16,
-    side: THREE.DoubleSide,
+    opacity: 0.08,
     depthWrite: false,
   });
-  const sheetEdgeMat = new THREE.LineBasicMaterial({
-    color: 0x8F8979,
-    transparent: true,
-    opacity: 0.3,
-  });
 
-  const sheetGroup = new THREE.Group();
+  const materials = textures.map((tex) => new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    opacity: 0.62,
+    side: THREE.DoubleSide,
+  }));
+
   const sheetConfigs = [
-    { x: -5.4, y: 2.1, z: -2.2, rx: 0.18, ry: 0.35, rz: -0.12, phase: 0.0, speed: 0.32 },
-    { x: 5.5, y: 1.8, z: -2.8, rx: -0.15, ry: -0.32, rz: 0.14, phase: 1.3, speed: 0.28 },
-    { x: -6.1, y: -1.9, z: -1.6, rx: -0.12, ry: 0.28, rz: 0.08, phase: 2.4, speed: 0.36 },
-    { x: 5.9, y: -2.1, z: -1.9, rx: 0.14, ry: -0.25, rz: -0.1, phase: 3.7, speed: 0.3 },
-    { x: -3.8, y: 3.4, z: -4.5, rx: 0.22, ry: 0.18, rz: 0.16, phase: 4.9, speed: 0.24 },
-    { x: 3.9, y: -3.2, z: -4.2, rx: -0.2, ry: -0.22, rz: -0.14, phase: 5.6, speed: 0.26 },
+    { x: -5.4, y: 1.9, z: -1.6, rx: 0.12, ry: 0.28, rz: -0.08, phase: 0.0, speed: 0.34, varIdx: 0 },
+    { x: 5.5, y: 1.6, z: -2.0, rx: -0.1, ry: -0.26, rz: 0.09, phase: 1.4, speed: 0.3, varIdx: 1 },
+    { x: -6.0, y: -1.8, z: -1.2, rx: -0.08, ry: 0.22, rz: 0.06, phase: 2.5, speed: 0.38, varIdx: 2 },
+    { x: 5.8, y: -2.0, z: -1.4, rx: 0.1, ry: -0.2, rz: -0.07, phase: 3.8, speed: 0.32, varIdx: 0 },
+    { x: -3.7, y: 3.5, z: -4.2, rx: 0.16, ry: 0.14, rz: 0.12, phase: 4.7, speed: 0.25, varIdx: 1 },
+    { x: 3.9, y: -3.4, z: -4.0, rx: -0.15, ry: -0.18, rz: -0.1, phase: 5.4, speed: 0.27, varIdx: 2 },
+    { x: -7.5, y: 0.1, z: -3.4, rx: 0.06, ry: 0.34, rz: -0.05, phase: 2.0, speed: 0.26, varIdx: 1 },
+    { x: 7.5, y: -0.2, z: -3.6, rx: -0.06, ry: -0.32, rz: 0.05, phase: 4.1, speed: 0.28, varIdx: 0 },
   ];
 
   const sheets = sheetConfigs.map((cfg) => {
     const holder = new THREE.Group();
     holder.position.set(cfg.x, cfg.y, cfg.z);
     holder.rotation.set(cfg.rx, cfg.ry, cfg.rz);
-    holder.add(new THREE.Mesh(sheetGeo, sheetFillMat));
-    holder.add(new THREE.LineSegments(sheetEdgesGeo, sheetEdgeMat));
+
+    const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+    shadow.position.set(0.05, -0.06, -0.03);
+    holder.add(shadow);
+
+    const page = new THREE.Mesh(sheetGeo, materials[cfg.varIdx]);
+    holder.add(page);
+
     holder.userData = { ...cfg };
-    sheetGroup.add(holder);
+    scene.add(holder);
     return holder;
   });
-  scene.add(sheetGroup);
-
-  // 2. Constellation network (nodes + dynamic proximity lines)
-  const nodeCount = 56;
-  const bounds = { x: 8.5, y: 5.0, z: 4.5 };
-  const nodePos = new Float32Array(nodeCount * 3);
-  const nodeVel = new Float32Array(nodeCount * 3);
-
-  for (let i = 0; i < nodeCount; i++) {
-    nodePos[i * 3] = (Math.random() - 0.5) * bounds.x * 2;
-    nodePos[i * 3 + 1] = (Math.random() - 0.5) * bounds.y * 2;
-    nodePos[i * 3 + 2] = (Math.random() - 0.5) * bounds.z - 1.5;
-
-    nodeVel[i * 3] = (Math.random() - 0.5) * 0.32;
-    nodeVel[i * 3 + 1] = (Math.random() - 0.5) * 0.28;
-    nodeVel[i * 3 + 2] = (Math.random() - 0.5) * 0.16;
-  }
-
-  const nodeGeo = new THREE.BufferGeometry();
-  nodeGeo.setAttribute('position', new THREE.BufferAttribute(nodePos, 3));
-  const nodeMat = new THREE.PointsMaterial({
-    color: 0x1D4ED8,
-    size: 0.085,
-    transparent: true,
-    opacity: 0.36,
-  });
-  const nodesMesh = new THREE.Points(nodeGeo, nodeMat);
-  scene.add(nodesMesh);
-
-  const maxConnections = nodeCount * nodeCount;
-  const linePos = new Float32Array(maxConnections * 3);
-  const lineGeo = new THREE.BufferGeometry();
-  const lineAttr = new THREE.BufferAttribute(linePos, 3);
-  lineAttr.setUsage(THREE.DynamicDrawUsage);
-  lineGeo.setAttribute('position', lineAttr);
-  const lineMat = new THREE.LineBasicMaterial({
-    color: 0x8C8677,
-    transparent: true,
-    opacity: 0.24,
-  });
-  const linesMesh = new THREE.LineSegments(lineGeo, lineMat);
-  scene.add(linesMesh);
 
   let targetMouseX = 0;
   let targetMouseY = 0;
@@ -138,64 +262,22 @@ export async function mountThreeBackground() {
 
   let rafId = null;
   let t = 0;
-  const maxDistSq = 2.65 * 2.65;
 
   const renderFrame = (timeStep) => {
     t += timeStep;
     mouseX += (targetMouseX - mouseX) * 0.045;
     mouseY += (targetMouseY - mouseY) * 0.045;
 
-    // Gentle camera parallax
     camera.position.x = mouseX * 0.45;
     camera.position.y = -mouseY * 0.32;
-    camera.lookAt(0, 0, -1);
+    camera.lookAt(0, 0, -1.5);
 
-    // Float paper sheets softly
     for (const s of sheets) {
       const { y, rx, ry, phase, speed } = s.userData;
-      s.position.y = y + Math.sin(t * speed + phase) * 0.22;
-      s.rotation.x = rx + Math.sin(t * speed * 0.7 + phase) * 0.04;
-      s.rotation.y = ry + Math.cos(t * speed * 0.6 + phase) * 0.05;
+      s.position.y = y + Math.sin(t * speed + phase) * 0.2;
+      s.rotation.x = rx + Math.sin(t * speed * 0.7 + phase) * 0.035;
+      s.rotation.y = ry + Math.cos(t * speed * 0.6 + phase) * 0.045;
     }
-
-    // Drift constellation nodes & bounce inside bounds
-    for (let i = 0; i < nodeCount; i++) {
-      const ix = i * 3;
-      nodePos[ix] += nodeVel[ix] * timeStep;
-      nodePos[ix + 1] += nodeVel[ix + 1] * timeStep;
-      nodePos[ix + 2] += nodeVel[ix + 2] * timeStep;
-
-      if (nodePos[ix] > bounds.x || nodePos[ix] < -bounds.x) nodeVel[ix] *= -1;
-      if (nodePos[ix + 1] > bounds.y || nodePos[ix + 1] < -bounds.y) nodeVel[ix + 1] *= -1;
-      if (nodePos[ix + 2] > 0.5 || nodePos[ix + 2] < -bounds.z) nodeVel[ix + 2] *= -1;
-    }
-    nodeGeo.attributes.position.needsUpdate = true;
-
-    // Update constellation connection lines
-    let vertexIdx = 0;
-    for (let i = 0; i < nodeCount; i++) {
-      const ax = nodePos[i * 3];
-      const ay = nodePos[i * 3 + 1];
-      const az = nodePos[i * 3 + 2];
-      for (let j = i + 1; j < nodeCount; j++) {
-        const bx = nodePos[j * 3];
-        const by = nodePos[j * 3 + 1];
-        const bz = nodePos[j * 3 + 2];
-        const dx = ax - bx;
-        const dy = ay - by;
-        const dz = az - bz;
-        if (dx * dx + dy * dy + dz * dz < maxDistSq) {
-          linePos[vertexIdx++] = ax;
-          linePos[vertexIdx++] = ay;
-          linePos[vertexIdx++] = az;
-          linePos[vertexIdx++] = bx;
-          linePos[vertexIdx++] = by;
-          linePos[vertexIdx++] = bz;
-        }
-      }
-    }
-    lineGeo.setDrawRange(0, vertexIdx / 3);
-    lineAttr.needsUpdate = true;
 
     renderer.render(scene, camera);
   };
@@ -223,13 +305,10 @@ export async function mountThreeBackground() {
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('resize', onResize);
     sheetGeo.dispose();
-    sheetEdgesGeo.dispose();
-    sheetFillMat.dispose();
-    sheetEdgeMat.dispose();
-    nodeGeo.dispose();
-    nodeMat.dispose();
-    lineGeo.dispose();
-    lineMat.dispose();
+    shadowGeo.dispose();
+    shadowMat.dispose();
+    materials.forEach((m) => m.dispose());
+    textures.forEach((tex) => tex.dispose());
     renderer.dispose();
   };
 }

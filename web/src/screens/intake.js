@@ -35,8 +35,11 @@ export async function processUploadedCvFile(file, setState, getState) {
 
   const heur = detectHeuristics(parsed.text);
   const current = getState();
-  const field = current.prefs.field || heur.field || 'Programmer / Software Engineer';
-  const arch = getArchetype(field);
+  let field = heur.field || current.prefs.field || '';
+  let detectedLang = heur.lang;
+  let detectedLevel = heur.level;
+  let detectedSummaryText = heur.detectedSummary;
+  let arch = getArchetype(field);
 
   let localProfile = null;
   let confidence = 0;
@@ -78,7 +81,26 @@ export async function processUploadedCvFile(file, setState, getState) {
       } else if (extracted && (extracted.experiences?.length || extracted.projects?.length || extracted.educations?.length)) {
         localProfile = extracted;
         confidence = 0.9;
-        const skillCount = (extracted.skillGroups || []).reduce((acc, g) => acc + (g.items?.length || 0), 0);
+        const skillItems = (extracted.skillGroups || []).flatMap((g) => g.items || []);
+        const expTitles = (extracted.experiences || []).map((e) => `${e.title || ''} ${e.company || ''}`);
+        const scanHeur = detectHeuristics([
+          extracted.headline || '',
+          extracted.summary || '',
+          ...expTitles,
+          ...skillItems,
+        ].join('\n'));
+        if (scanHeur.field) {
+          field = scanHeur.field;
+          arch = getArchetype(field);
+        }
+        if (scanHeur.lang) detectedLang = scanHeur.lang;
+        if (scanHeur.level) detectedLevel = scanHeur.level;
+        detectedSummaryText = [
+          extracted.name || 'CV Terbaca',
+          field || 'Bidang belum terdeteksi',
+          detectedLang === 'en' ? 'Bahasa Inggris' : 'Bahasa Indonesia',
+        ].join(' · ');
+        const skillCount = skillItems.length;
         inventory = {
           experiences: extracted.experiences?.length || 0,
           projects: extracted.projects?.length || 0,
@@ -114,15 +136,15 @@ export async function processUploadedCvFile(file, setState, getState) {
       isCvHelperOutput: Boolean(parsed.isCvHelperOutput),
       detectedSummary: isNotCv
         ? 'Dokumen ini sepertinya bukan CV.'
-        : parsed.structure.isScan
+        : parsed.structure.isScan && !localProfile
           ? 'File siap diproses'
-          : `Terbaca: ${heur.detectedSummary}`,
+          : `Terbaca: ${detectedSummaryText}`,
     },
     prefs: {
       ...current.prefs,
       field,
-      lang: heur.lang || current.prefs.lang,
-      level: heur.level || current.prefs.level,
+      lang: detectedLang || current.prefs.lang,
+      level: detectedLevel || current.prefs.level,
       template: arch.defaultTemplate || 'modern',
     },
     profile: confidence >= 0.7 ? localProfile : null,

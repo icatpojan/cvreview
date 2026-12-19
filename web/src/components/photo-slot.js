@@ -1,4 +1,4 @@
-import { User, Plus } from 'lucide';
+import { User, Plus, Camera } from 'lucide';
 import { h, icon } from '../core/dom.js';
 import { openPhotoEditor } from './photo-editor.js';
 import { showToast } from './toast.js';
@@ -37,55 +37,78 @@ export function createPhotoSlot({ photo, onChange }) {
       htmlFor: inputId,
       className: `photo-slot ${photo ? 'has-photo' : ''} ${photo?.shape === 'round' ? 'round' : ''}`,
       title: photo ? 'Klik untuk ganti foto' : 'Upload foto formal',
-      onDragOver: (e) => { e.preventDefault(); },
-      onDrop: (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        handleFile(e.dataTransfer?.files?.[0]);
-      },
     },
     fileInput,
     photo
       ? h('img', { src: photo.dataUrl, alt: 'Foto CV' })
-      : [icon(User, 24), icon(Plus, 14)]
+      : [icon(User, 22), icon(Plus, 13)]
   );
 
-  return h(
+  const card = h(
     'div',
-    { className: 'photo-section' },
-    h('div', { className: 'field-label' }, 'Foto formal terbaru (opsional)'),
+    {
+      className: 'photo-card',
+      onDragOver: (e) => {
+        e.preventDefault();
+        card.classList.add('dragover');
+      },
+      onDragLeave: () => card.classList.remove('dragover'),
+      onDrop: (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.remove('dragover');
+        handleFile(e.dataTransfer?.files?.[0]);
+      },
+    },
+    slot,
     h(
       'div',
-      { className: 'photo-row' },
-      slot,
+      { className: 'photo-info' },
+      h(
+        'div',
+        { className: 'photo-head' },
+        h('span', { className: 'photo-title' }, 'Foto formal 3×4'),
+        h('span', { className: 'photo-badge' }, 'Opsional')
+      ),
       h(
         'div',
         { className: 'photo-help' },
         photo
+          ? 'Foto siap dipasang di CV (rasio 3×4, tersimpan lokal di browser).'
+          : 'Otomatis rapikan crop, pencahayaan, dan warna latar. Lewati jika melamar ke perusahaan multinasional atau luar negeri.'
+      ),
+      h(
+        'div',
+        { className: 'photo-actions' },
+        photo
           ? [
-              h('div', {}, 'Foto siap dipasang di CV (rasio 3×4, terkompresi di browser).'),
-              h(
-                'div',
-                { className: 'photo-actions' },
-                h('button', {
-                  type: 'button',
-                  className: 'btn-ghost',
-                  style: { height: 'auto', fontSize: '13px', padding: 0 },
-                  onClick: async () => {
-                    const edited = await openPhotoEditor(photo.dataUrl, photo);
-                    if (edited) onChange(edited);
-                  },
-                }, 'Atur ulang'),
-                h('button', {
-                  type: 'button',
-                  className: 'btn-danger-ghost',
-                  style: { height: 'auto', padding: 0 },
-                  onClick: () => onChange(null),
-                }, 'Hapus foto')
-              ),
+              h('button', {
+                type: 'button',
+                className: 'btn btn-outline btn-sm',
+                onClick: async () => {
+                  const edited = await openPhotoEditor(photo.dataUrl, photo);
+                  if (edited) onChange(edited);
+                },
+              }, 'Atur ulang'),
+              h('button', {
+                type: 'button',
+                className: 'btn-danger-ghost',
+                style: { height: 'auto', fontSize: '12.5px', padding: '0 4px' },
+                onClick: () => onChange(null),
+              }, 'Hapus'),
             ]
-          : 'Kami bantu rapikan posisi, pencahayaan, dan latar secara otomatis. Lewati saja jika melamar ke perusahaan multinasional atau luar negeri.'
+          : h(
+              'label',
+              {
+                htmlFor: inputId,
+                className: 'btn btn-outline btn-sm',
+              },
+              icon(Camera, 14),
+              'Pilih foto'
+            )
       )
     )
   );
+
+  return h('div', { className: 'photo-section' }, card);
 }

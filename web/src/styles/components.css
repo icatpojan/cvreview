@@ -391,45 +391,55 @@
 
 /* Photo slot */
 .photo-section {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
+  margin-top: 20px;
 }
 
-.photo-row {
+.photo-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
   display: flex;
   gap: 16px;
   align-items: center;
-  margin-top: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+
+.photo-card.dragover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .photo-slot {
-  width: 90px;
-  height: 120px;
+  width: 76px;
+  height: 100px;
   border: 1.5px dashed var(--border-strong);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--surface-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
   flex-shrink: 0;
   overflow: hidden;
   position: relative;
   color: var(--ink-3);
-  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
 .photo-slot:hover {
   border-color: var(--accent);
-  background: var(--surface-muted);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .photo-slot.has-photo {
   border-style: solid;
   border-color: var(--border);
+  background: var(--surface);
 }
 
 .photo-slot img {
@@ -443,16 +453,45 @@
   border-radius: 50%;
 }
 
-.photo-help {
-  font-size: 13px;
+.photo-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.photo-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.photo-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.photo-badge {
+  font-size: 11px;
+  font-weight: 500;
   color: var(--ink-2);
-  line-height: 1.5;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 1px 8px;
+}
+
+.photo-help {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  line-height: 1.48;
 }
 
 .photo-actions {
   display: flex;
-  gap: 12px;
-  margin-top: 8px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
 }
 
 /* Chips */
@@ -1418,13 +1457,13 @@
 }
 
 .cv-bullet-item.is-modified {
-  border-left: 2px solid rgba(29, 78, 216, 0.35);
+  border-left: 2px solid rgba(124, 74, 45, 0.35);
   padding-left: 6px;
   margin-left: -8px;
 }
 
 .cv-bullet-item.flash-highlight {
-  background: rgba(29, 78, 216, 0.14);
+  background: rgba(124, 74, 45, 0.14);
 }
 
 .cv-inline-revert {
@@ -1467,7 +1506,7 @@
 
 /* Paper shimmer while AI streams */
 .cv-paper.streaming .cv-bullet-item:not(.is-locked) {
-  background: linear-gradient(90deg, transparent 0%, rgba(29, 78, 216, 0.06) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(124, 74, 45, 0.06) 50%, transparent 100%);
   background-size: 200% 100%;
   animation: shimmerRow 1.4s infinite;
 }
@@ -1709,7 +1748,7 @@
 
 .btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);
+  box-shadow: 0 4px 12px rgba(124, 74, 45, 0.24);
 }
 
 .btn-outline:hover:not(:disabled),
